@@ -1,10 +1,8 @@
 mod protocol;
-#[cfg(windows)]
-mod windows_usb;
 
 use clap::{Parser, Subcommand};
-use hidapi::{DeviceInfo, HidApi, HidDevice};
-use serde::{Deserialize, Serialize};
+use hidapi::{HidApi, HidDevice};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::fs::{File, OpenOptions};
 use std::time::{Duration, Instant};
@@ -14,28 +12,16 @@ use std::time::{Duration, Instant};
 struct Cli {
     #[arg(long, global = true)]
     json: bool,
-    #[arg(long, global = true, help = "Device identifier from list")]
-    device: Option<String>,
-    #[arg(long, global = true, conflicts_with = "device", help = "Device name in the protection file")]
-    name: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// List connected USB HID candidates.
-    List,
     /// Read model and firmware versions.
     Info,
     /// Read output state and telemetry.
     Status,
-    /// Rebind the existing protection file to an explicitly selected device.
-    Bind {
-        /// Existing device name in a multi-device protection file.
-        #[arg(value_name = "NAME")]
-        binding_name: String,
-    },
     /// Set voltage and current with output disabled.
     Set {
         #[arg(long, value_parser = voltage)]
@@ -79,23 +65,6 @@ fn voltage(input: &str) -> std::result::Result<u16, String> {
 
 fn current(input: &str) -> std::result::Result<u16, String> {
     parse_units(input, 1000, 5000)
-}
-
-fn device_id(device: &DeviceInfo) -> String {
-    #[cfg(windows)]
-    if let Some(parent) = windows_usb::parent_id(device) {
-        return format!("usb:{parent}");
-    }
-    path_id(device)
-}
-
-fn path_id(device: &DeviceInfo) -> String {
-    let mut id = String::new();
-    use std::fmt::Write;
-    for byte in device.path().to_bytes() {
-        write!(id, "{byte:02x}").unwrap();
-    }
-    id
 }
 
 fn request(device: &HidDevice, command: u8, data: &[u8]) -> Result<Vec<u8>> {
@@ -200,99 +169,24 @@ impl State {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Limits {
-    device_id: String,
     max_voltage_v: String,
     max_current_a: String,
 }
 
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct LimitsFile {
-    devices: std::collections::BTreeMap<String, Limits>,
-}
-
-fn read_limits() -> Result<(std::path::PathBuf, LimitsFile, std::fs::Permissions)> {
+fn check_limits((v, a): (u16, u16)) -> Result<()> {
     let path = std::env::current_exe().map_err(|e| error("invalid_limits", e))?
         .with_file_name("mp305-limits.json");
     let file = File::open(&path)
         .map_err(|e| error("invalid_limits", format!("{}: {e}", path.display())))?;
-    let permissions = file.metadata().map_err(|e| error("invalid_limits", e))?.permissions();
-    let limits = serde_json::from_reader(std::io::BufReader::new(file))
+    let limits: Limits = serde_json::from_reader(std::io::BufReader::new(file))
         .map_err(|e| error("invalid_limits", e))?;
-    Ok((path, limits, permissions))
-}
-
-fn check_limits(id: &str, (v, a): (u16, u16)) -> Result<()> {
-    let (_, config, _) = read_limits()?;
-    let mut entries = config.devices.values().filter(|entry| entry.device_id == id);
-    let limits = entries.next()
-        .ok_or_else(|| error("invalid_limits", "no limits are bound to this device"))?;
-    if entries.next().is_some() {
-        return Err(error("invalid_limits", "more than one name is bound to this device"));
-    }
     let max_v = voltage(&limits.max_voltage_v).map_err(|e| error("invalid_limits", e))?;
     let max_a = current(&limits.max_current_a).map_err(|e| error("invalid_limits", e))?;
     if v > max_v || a > max_a {
         return Err(error("limit_exceeded", "voltage or current exceeds approved limits"));
-    }
-    Ok(())
-}
-
-fn bind(id: &str, model: &str, name: &str) -> Result<Value> {
-    let (path, mut config, permissions) = read_limits()?;
-    if config.devices.iter().any(|(key, entry)| key != name && entry.device_id == id) {
-        return Err(error("duplicate_binding", "device ID is already bound to another name"));
-    }
-    let limits = config.devices.get_mut(name)
-        .ok_or_else(|| error("unknown_name", format!("unknown device name: {name}")))?;
-    voltage(&limits.max_voltage_v).map_err(|e| error("invalid_limits", e))?;
-    current(&limits.max_current_a).map_err(|e| error("invalid_limits", e))?;
-    let changed = limits.device_id != id;
-    if changed {
-        limits.device_id = id.to_owned();
-        write_binding(&path, &config, permissions).map_err(|e| error("bind_failed", e))?;
-    }
-    Ok(json!({"device_id": id, "name": name, "model": model, "config": path, "changed": changed}))
-}
-
-fn write_binding(path: &std::path::Path, limits: &LimitsFile, permissions: std::fs::Permissions)
-    -> std::io::Result<()>
-{
-    use std::io::Write;
-    let temp = path.with_extension(format!("{}.bind.tmp", std::process::id()));
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&temp)?;
-    let written = (|| {
-        file.set_permissions(permissions)?;
-        serde_json::to_writer_pretty(&mut file, limits)?;
-        file.write_all(b"\n")?;
-        file.sync_all()
-    })();
-    drop(file);
-    let result = written.and_then(|()| replace_binding(path, &temp));
-    if result.is_err() {
-        let _ = std::fs::remove_file(temp);
-    }
-    result
-}
-
-#[cfg(not(windows))]
-fn replace_binding(path: &std::path::Path, temp: &std::path::Path) -> std::io::Result<()> {
-    std::fs::rename(temp, path)
-}
-
-#[cfg(windows)]
-fn replace_binding(path: &std::path::Path, temp: &std::path::Path) -> std::io::Result<()> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Storage::FileSystem::ReplaceFileW;
-    let path: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
-    let temp: Vec<u16> = temp.as_os_str().encode_wide().chain([0]).collect();
-    // ReplaceFileW preserves the original file's ACL and fails if it cannot merge it.
-    if unsafe { ReplaceFileW(path.as_ptr(), temp.as_ptr(), std::ptr::null(), 0,
-                             std::ptr::null_mut(), std::ptr::null_mut()) } == 0 {
-        return Err(std::io::Error::last_os_error());
     }
     Ok(())
 }
@@ -315,7 +209,7 @@ fn state_unknown(e: Error) -> Error {
     error("state_unknown", format!("{}: {}. Verify the output on the front panel.", e.0, e.1))
 }
 
-fn change(device: &HidDevice, id: &str, command: &Command) -> Result<Value> {
+fn change(device: &HidDevice, command: &Command) -> Result<Value> {
     let previous = State::read(device)?;
     previous.dc_only()?;
     let (settings, flags, output) = match *command {
@@ -331,7 +225,7 @@ fn change(device: &HidDevice, id: &str, command: &Command) -> Result<Value> {
     };
     let turning_off = matches!(command, Command::Off);
     if !turning_off {
-        check_limits(id, settings)?;
+        check_limits(settings)?;
     }
     if flags == 0 && previous.output() == output {
         return Ok(previous.json());
@@ -370,50 +264,23 @@ fn lock() -> Result<File> {
 }
 
 fn run(cli: &Cli) -> Result<Value> {
-    if matches!(cli.command, Command::Bind { .. }) && cli.device.is_none() {
-        return Err(error("device_required", "bind requires --device <id> from list"));
-    }
     let api = HidApi::new().map_err(|e| error("usb_access", e))?;
     let devices: Vec<_> = api.device_list().filter(|device| hid_candidate(
         device.vendor_id(), device.product_id(), device.usage_page(),
         device.usage(), device.product_string(),
-    )).map(|device| (device, device_id(device))).collect();
-    if matches!(cli.command, Command::List) {
-        return Ok(json!(devices.iter().map(|(device, id)| json!({"id": id,
-            "product": device.product_string(), "usage_page": device.usage_page(),
-            "usage": device.usage()})).collect::<Vec<_>>()));
-    }
-    let _lock = lock()?;
-    let name_binding = if let Some(name) = &cli.name {
-        let (_, config, _) = read_limits()?;
-        let entry = config.devices.get(name)
-            .ok_or_else(|| error("unknown_name", format!("unknown device name: {name}")))?;
-        if entry.device_id.is_empty() {
-            return Err(error("unbound_name", format!("device name is not bound: {name}")));
-        }
-        Some(entry.device_id.clone())
-    } else {
-        None
+    )).collect();
+    let selected = match devices.as_slice() {
+        [device] => device,
+        [] => return Err(error("device_not_found", "no MP305 HID interface was found")),
+        _ => return Err(error("multiple_devices", "disconnect other MP305 devices before continuing")),
     };
-    let mut matches = devices.iter().filter(|(device, id)| {
-        if let Some(bound) = &name_binding {
-            return bound == id;
-        }
-        cli.device.as_ref().map_or(true, |requested| requested == id || *requested == path_id(device))
-    });
-    let (selected, id) = matches.next()
-        .ok_or_else(|| error("device_not_found", "requested MP305 HID interface was not found"))?;
-    if matches.next().is_some() || devices.iter().filter(|(_, other)| other == id).count() > 1 {
-        return Err(error("multiple_devices", "run list and select a unique device ID"));
-    }
+    let _lock = lock()?;
     let device = selected.open_device(&api).map_err(|e| error("usb_access", e))?;
     let identity = info(&device)?;
-    let model = identity["model"].as_str().expect("parse_info returns a validated model");
     match cli.command {
         Command::Info => Ok(identity),
         Command::Status => Ok(State::read(&device)?.json()),
-        Command::Bind { ref binding_name } => bind(id, model, binding_name),
-        _ => change(&device, id, &cli.command),
+        _ => change(&device, &cli.command),
     }
 }
 

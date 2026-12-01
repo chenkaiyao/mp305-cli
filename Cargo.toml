@@ -1,6 +1,6 @@
 [package]
 name = "mp305-cli"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2021"
 license = "MIT"
 
@@ -12,7 +12,6 @@ serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
 hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
-windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Storage_FileSystem"] }
 
 [target.'cfg(not(windows))'.dependencies]
 hidapi = "2.6"

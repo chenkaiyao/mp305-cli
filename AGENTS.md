@@ -7,14 +7,12 @@
 从仓库根目录运行以下只读命令。
 
 ```powershell
-.\target\release\mp305-cli.exe --json list
 .\target\release\mp305-cli.exe --json info
 .\target\release\mp305-cli.exe --json status
 ```
 
-只有一台候选设备时 CLI 自动选择。多台时从 `list` 获取 ID，并在查询和写入中使用同一个 `--device <id>`。用 `info` 确认型号为 MP305A 或 MP305B。用 `status` 区分实测值 `voltage_v`、`current_a` 和设定值 `set_voltage_v`、`current_limit_a`，并检查 `output_enabled`。
+只有一台候选设备时 CLI 自动选择。枚举到多台时，先断开其他电源的 USB 连接。用 `info` 确认型号为 MP305A 或 MP305B。用 `status` 区分实测值 `voltage_v`、`current_a` 和设定值 `set_voltage_v`、`current_limit_a`，并检查 `output_enabled`。
 
-工位负责人在配置文件的 `devices` 中预先创建命名条目并设定上限，再用 `mp305-cli --json --device <id> bind <name>` 绑定。已有绑定也可用 `--name <name>` 查询或控制。
 
 ## 控制输出
 
@@ -39,8 +37,7 @@
 通过本机的 `mp305-cli` 操作 ISDT MP305A 或 MP305B。
 完整用法见 [mp305-cli Agent 调用说明](https://github.com/chenkaiyao/mp305-cli/blob/main/AGENTS.md)。
 
-- 先运行 `mp305-cli --json list`。多个候选时，后续查询和控制使用同一个
-  `--device <id>`。用 `mp305-cli --json info` 确认型号，用
+- 连接一台 MP305。用 `mp305-cli --json info` 确认型号，用
   `mp305-cli --json status` 读取当前状态。
 - 查询任务只调用只读命令。设值和上电须获得用户授权，并使用用户明确指定的电压和限流，
   或该被测硬件已批准的测试配置。
