@@ -14,6 +14,8 @@
 
 只有一台候选设备时 CLI 自动选择。多台时从 `list` 获取 ID，并在查询和写入中使用同一个 `--device <id>`。用 `info` 确认型号为 MP305A 或 MP305B。用 `status` 区分实测值 `voltage_v`、`current_a` 和设定值 `set_voltage_v`、`current_limit_a`，并检查 `output_enabled`。
 
+工位负责人在配置文件的 `devices` 中预先创建命名条目并设定上限，再用 `mp305-cli --json --device <id> bind <name>` 绑定。已有绑定也可用 `--name <name>` 查询或控制。
+
 ## 控制输出
 
 - 只有用户要求实际操作电源时才调用写入命令。电压和限流必须来自用户明确指定的值或该被测硬件已批准的测试配置。

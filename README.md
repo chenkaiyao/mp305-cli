@@ -22,7 +22,7 @@ Agent 应先阅读 [AGENTS.md](AGENTS.md)。在连接 MP305A 或 MP305B 的 Wind
 .\target\release\mp305-cli.exe --json status
 ```
 
-`list` 返回匹配的 USB HID 候选，无候选时返回空列表。只有一个候选时自动选择；有多个时，从 `list` 获取 ID，并为后续命令加上 `--device <id>`。实际型号以 `info` 的 `model` 字段为准。ID 根据本机 HID 路径生成，换端口或换电脑后可能变化。
+`list` 返回匹配的 USB HID 候选，无候选时返回空列表。只有一个候选时自动选择。有多个时，用 `--device <id>` 指定完整 ID，或用 `--name <name>` 选择已绑定的设备。实际型号以 `info` 的 `model` 字段为准。
 
 Agent 应同时检查退出码为 `0` 和 JSON 中的 `ok: true`，再读取 `data`。失败时读取 `error.code` 和 `error.message`。参数语法错误由命令行解析器通过 stderr 报告。
 
@@ -30,7 +30,9 @@ Agent 应同时检查退出码为 `0` 和 JSON 中的 `ok: true`，再读取 `da
 
 ## 控制输出
 
-负责人在 EXE 同目录维护 `mp305-limits.json`，填写以下字段。部署时应通过文件权限限制修改者，并在更换被测硬件后核对上限。旧版 MP305A 的 `mp305a-limits.json` 在新版配置缺失时仍可使用。
+负责人在 EXE 同目录维护 `mp305-limits.json`，在 `devices` 下为每台电源配置一个条目。部署时应通过文件权限限制修改者，并在更换被测硬件后核对上限。
+
+在 Windows 上，`list` 优先返回以 `usb:` 开头的物理 USB 设备实例 ID。它不随 HID 子接口重新枚举而变化。依赖端口位置的 ID 在更换 USB 口、集线器或主机后可能变化。同一端口上的同型号电源也可能共用该 ID。升级后，请由工位负责人核对设备，并把配置中的 `device_id` 更新为 `list` 返回的完整 ID。
 
 CLI 按实际运行的可执行文件位置查找配置。仓库内调试时可放在 `target/release/`。长期使用时，建议把可执行文件和配置一起放在调试主机的固定目录，例如 `D:\tools\mp305-cli\`，再将该目录加入 `PATH`。这样多个项目可以共用同一套工位配置，`cargo clean` 也不会清除它。真实配置保存在工位本机。
 
@@ -39,6 +41,26 @@ CLI 按实际运行的可执行文件位置查找配置。仓库内调试时可�
 | `device_id` | `list` 返回的目标电源 ID。CLI 用它核对电源身份，工位负责人仍需确认实际连接的被测硬件。 |
 | `max_voltage_v` | 被测硬件允许的最高电压，使用十进制字符串。 |
 | `max_current_a` | 被测硬件允许的最大电流，使用十进制字符串。 |
+
+从旧配置升级时，把原有上限移入 `devices` 下的命名条目，再用 `bind` 确认绑定。尚未绑定的条目使用空的 `device_id`。下面的数值仅演示配置格式。
+
+```json
+{
+  "devices": {
+    "bench-a": {"device_id": "", "max_voltage_v": "12.00", "max_current_a": "0.500"},
+    "bench-b": {"device_id": "", "max_voltage_v": "5.00", "max_current_a": "0.200"}
+  }
+}
+```
+
+```powershell
+mp305-cli --json list
+mp305-cli --json --device '<A 的完整 ID>' bind bench-a
+mp305-cli --json --device '<B 的完整 ID>' bind bench-b
+mp305-cli --json --name bench-a status
+```
+
+`bind <名称>` 只更新对应条目的 `device_id`，保留所有上限。每个设备 ID 只能绑定一个名称。`--name` 可用于 `info`、`status`、`set`、`on` 和 `off`，也可继续通过 `--device` 指定完整 ID。
 
 - `set --voltage <V> --current <A>` 在输出关闭时更新两项设定值。电压最多两位小数，限流最多三位小数。
 - `on` 使用当前设定值。设备必须处于直流模式，且设定值必须在有效配置的上限内。

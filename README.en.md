@@ -22,7 +22,7 @@ Read [AGENTS.md](AGENTS.md) before operating the power supply. On the Windows ho
 .\target\release\mp305-cli.exe --json status
 ```
 
-`list` returns matching USB HID candidates, or an empty array when none are found. The CLI selects a single candidate automatically. If there are multiple candidates, use the ID from `list` with `--device <id>` on subsequent commands. Confirm the actual model in the `model` field returned by `info`. The ID is derived from the local HID path and may change when you switch USB ports or hosts.
+`list` returns matching USB HID candidates, or an empty array when none are found. The CLI selects a single candidate automatically. When multiple candidates are present, use `--device <id>` with the ID from `list`, or `--name <name>` for an existing binding. Confirm the actual model in the `model` field returned by `info`.
 
 Check for exit code `0` and `ok: true` in the JSON response before using `data`. On failure, read `error.code` and `error.message`. Command-line syntax errors are reported on stderr.
 
@@ -30,7 +30,9 @@ Check for exit code `0` and `ok: true` in the JSON response before using `data`.
 
 ## Control the output
 
-The bench operator maintains `mp305-limits.json` next to the executable. Restrict write access to authorized operators and check the limits whenever the device under test changes. MP305A can still use the legacy `mp305a-limits.json` when the new file is absent.
+The bench operator maintains `mp305-limits.json` next to the executable. Create one entry per supply under the top-level `devices` object. Restrict write access to authorized operators and check the limits whenever the device under test changes.
+
+On Windows, `list` prefers the physical USB device instance ID, prefixed with `usb:`. This ID survives re-enumeration of the HID child interface. Port-based IDs may change after moving to a different port, hub, or computer, and same-model supplies on the same port can share an ID. After upgrading, the bench operator should confirm the device and update `device_id` to the full ID returned by `list`.
 
 The CLI looks for the file alongside the executable that is actually running. For local development, place it in `target/release/`. For regular bench use, keep the executable and configuration together in a fixed directory on the bench host, such as `D:\tools\mp305-cli\`, and add that directory to `PATH`. This lets multiple projects share the bench configuration and keeps it outside the files removed by `cargo clean`. Keep the actual configuration on the bench host.
 
@@ -40,7 +42,25 @@ The CLI looks for the file alongside the executable that is actually running. Fo
 | `max_voltage_v` | Maximum voltage allowed by the device under test, as a decimal string. |
 | `max_current_a` | Maximum current allowed by the device under test, as a decimal string. |
 
+When upgrading, move the existing approved limits into a named entry under `devices`, then run `bind` with the current USB ID. The values below illustrate the format.
+
+```json
+{
+  "devices": {
+    "bench-a": {"device_id": "", "max_voltage_v": "12.00", "max_current_a": "0.500"},
+    "bench-b": {"device_id": "", "max_voltage_v": "5.00", "max_current_a": "0.200"}
+  }
+}
+```
+
+```powershell
+mp305-cli --json list
+mp305-cli --json --device '<full ID>' bind bench-a
+mp305-cli --json --name bench-a status
+```
+
 - `set --voltage <V> --current <A>` updates both setpoints while the output is off. Voltage accepts up to two decimal places and current up to three.
+- `bind <name>` requires an explicit `--device <id>` from `list` and an existing named entry. Use `--name <name>` to select the bound device in subsequent commands. An empty `device_id` is an unbound entry. Each ID can be assigned to one name, and binding preserves both limits.
 - `on` enables output using the current setpoints. The supply must be in DC mode, and the setpoints must be within the limits in a valid configuration.
 - `off` disables DC output and works without a limits file. Use the front panel in other modes.
 
