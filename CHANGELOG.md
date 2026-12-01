@@ -1,6 +1,6 @@
 # 更新日志
 
-## 未发布
+## v0.9.1
 
 - 同一份 `mp305-limits.json` 可在 `devices` 下配置多台命名电源。旧版顶层单设备格式及 `mp305a-limits.json` 文件名已移除。
 - 新增 `--device <id> bind <name>` 和 `--name <name>`。换绑只更新目标条目的设备 ID，继续使用该条目的保护上限。
