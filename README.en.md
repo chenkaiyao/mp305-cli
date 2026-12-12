@@ -14,21 +14,21 @@ Rear connector comparison from the [official ISDT MP305 product page](https://ww
 
 ## Download and run
 
-Download the archive for your platform and the matching `SHA256SUMS.txt` from [GitHub Releases](https://github.com/chenkaiyao/mp305-cli/releases/latest). The examples use `v0.9.3`.
+Download the archive for your platform and the matching `SHA256SUMS.txt` from [GitHub Releases](https://github.com/chenkaiyao/mp305-cli/releases/latest). The examples use `v0.9.2`.
 
 | Platform | Download |
 | --- | --- |
-| Windows x64 | `mp305-cli-v0.9.3-windows-x86_64.zip` |
-| Linux x86_64 | `mp305-cli-v0.9.3-linux-x86_64.tar.gz` |
-| macOS Intel | `mp305-cli-v0.9.3-macos-x86_64.zip` |
-| macOS Apple silicon | `mp305-cli-v0.9.3-macos-arm64.zip` |
+| Windows x64 | `mp305-cli-v0.9.2-windows-x86_64.zip` |
+| Linux x86_64 | `mp305-cli-v0.9.2-linux-x86_64.tar.gz` |
+| macOS Intel | `mp305-cli-v0.9.2-macos-x86_64.zip` |
+| macOS Apple silicon | `mp305-cli-v0.9.2-macos-arm64.zip` |
 
 Run the checksum command for your platform from the download directory. Match the SHA-256 value against the entry for that filename before extracting. Connect one MP305, use `info` to confirm the model, and use `status` to read the state.
 
 ### Windows PowerShell
 
 ```powershell
-$archive = 'mp305-cli-v0.9.3-windows-x86_64.zip'
+$archive = 'mp305-cli-v0.9.2-windows-x86_64.zip'
 Get-FileHash -Algorithm SHA256 -LiteralPath $archive
 ```
 
@@ -44,7 +44,7 @@ Set-Location ([IO.Path]::GetFileNameWithoutExtension($archive))
 Ubuntu and Debian require `libudev1` at runtime. If your user cannot access the USB HID device, follow the [Linux USB permissions instructions](#build-and-ci) to install the udev rule shipped in the archive, then reconnect the USB cable.
 
 ```sh
-archive=mp305-cli-v0.9.3-linux-x86_64.tar.gz
+archive=mp305-cli-v0.9.2-linux-x86_64.tar.gz
 sha256sum "$archive"
 ```
 
@@ -60,7 +60,7 @@ cd "${archive%.tar.gz}"
 Use the `arm64` archive below on Apple silicon. On an Intel Mac, replace `arm64` in the filename with `x86_64`.
 
 ```sh
-archive=mp305-cli-v0.9.3-macos-arm64.zip
+archive=mp305-cli-v0.9.2-macos-arm64.zip
 shasum -a 256 "$archive"
 ```
 

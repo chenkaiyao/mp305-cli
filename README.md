@@ -14,21 +14,21 @@
 
 ## 下载与使用
 
-从 [GitHub Releases](https://github.com/chenkaiyao/mp305-cli/releases/latest) 下载适合本机的压缩包和同一版本的 `SHA256SUMS.txt`。以下以 `v0.9.3` 为例。
+从 [GitHub Releases](https://github.com/chenkaiyao/mp305-cli/releases/latest) 下载适合本机的压缩包和同一版本的 `SHA256SUMS.txt`。以下以 `v0.9.2` 为例。
 
 | 平台 | 下载文件 |
 | --- | --- |
-| Windows x64 | `mp305-cli-v0.9.3-windows-x86_64.zip` |
-| Linux x86_64 | `mp305-cli-v0.9.3-linux-x86_64.tar.gz` |
-| macOS Intel | `mp305-cli-v0.9.3-macos-x86_64.zip` |
-| macOS Apple 芯片 | `mp305-cli-v0.9.3-macos-arm64.zip` |
+| Windows x64 | `mp305-cli-v0.9.2-windows-x86_64.zip` |
+| Linux x86_64 | `mp305-cli-v0.9.2-linux-x86_64.tar.gz` |
+| macOS Intel | `mp305-cli-v0.9.2-macos-x86_64.zip` |
+| macOS Apple 芯片 | `mp305-cli-v0.9.2-macos-arm64.zip` |
 
 在下载目录运行下面对应平台的校验命令，确认 SHA-256 与清单中同名文件的值一致，再解压。连接一台 MP305 后运行 `info` 确认型号，再用 `status` 查询状态。
 
 ### Windows PowerShell
 
 ```powershell
-$archive = 'mp305-cli-v0.9.3-windows-x86_64.zip'
+$archive = 'mp305-cli-v0.9.2-windows-x86_64.zip'
 Get-FileHash -Algorithm SHA256 -LiteralPath $archive
 ```
 
@@ -44,7 +44,7 @@ Set-Location ([IO.Path]::GetFileNameWithoutExtension($archive))
 Ubuntu / Debian 运行时需要 `libudev1`。如果普通用户无法访问电源的 USB HID 接口，按 [Linux USB 权限说明](#构建与-ci) 安装包内的 udev 规则，然后重新插拔电源的 USB 线。
 
 ```sh
-archive=mp305-cli-v0.9.3-linux-x86_64.tar.gz
+archive=mp305-cli-v0.9.2-linux-x86_64.tar.gz
 sha256sum "$archive"
 ```
 
@@ -60,7 +60,7 @@ cd "${archive%.tar.gz}"
 Apple 芯片使用下面的 `arm64` 文件。Intel Mac 将文件名中的 `arm64` 替换为 `x86_64`。
 
 ```sh
-archive=mp305-cli-v0.9.3-macos-arm64.zip
+archive=mp305-cli-v0.9.2-macos-arm64.zip
 shasum -a 256 "$archive"
 ```
 
