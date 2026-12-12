@@ -86,6 +86,8 @@ sudo udevadm control --reload-rules
 
 macOS 使用系统 IOKit。安装 Rust 和 Xcode Command Line Tools（`xcode-select --install`）即可构建。如果系统提示允许 USB 配件连接，请解锁 Mac 并确认。若打开设备失败，先关闭可能占用电源的 WebLink 或其他 HID 客户端。
 
+在 Intel Mac 和 Apple 芯片 Mac 上使用各自的原生 Rust 工具链构建，分别生成 `x86_64` 和 `arm64` 可执行文件。CI 分别构建和测试这两种架构，并检查产物架构。
+
 顶部徽章显示 GitHub Actions 在 `main` 上的 CI 状态。CI 在 Windows、Linux 和 macOS 上执行单元测试、发布构建与版本命令检查，并在 Linux 和 macOS 上验证未连接电源时的 JSON 错误。实机已验证 Windows x64 上 MP305A 的设备枚举、只读查询和缺少限值时的上电拒绝。Linux、macOS 和 MP305B 的实机验收待完成。
 
 协议和验收条件见 [项目需求文档](docs/mp305-cli%20%E9%9C%80%E6%B1%82%E6%96%87%E6%A1%A3.md)。

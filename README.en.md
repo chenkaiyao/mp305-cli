@@ -86,6 +86,8 @@ Reconnect the USB cable and run the query as a regular user. For a headless benc
 
 macOS uses the system IOKit framework. Install Rust and the Xcode Command Line Tools (`xcode-select --install`) to build. If macOS asks to allow the USB accessory, unlock the Mac and approve the connection. If opening the device fails, close WebLink and any other HID client that may have it open.
 
+Build with the native Rust toolchain on each Mac to produce an `x86_64` binary on Intel or an `arm64` binary on Apple silicon. CI builds and tests both architectures and checks the resulting binaries.
+
 The badge shows the GitHub Actions status for `main`. CI runs unit tests, builds the release binary, and checks the version command on Windows, Linux, and macOS. On Linux and macOS it also checks the JSON error when no power supply is connected. Hardware verification to date covers device enumeration, read-only queries, and rejection of output enablement without a limits file on an MP305A connected to Windows x64. Linux, macOS, and MP305B still await hardware verification.
 
 ## Project resources
