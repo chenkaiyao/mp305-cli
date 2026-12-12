@@ -79,6 +79,7 @@ jobs:
           pattern: mp305-cli-${{ needs.validate.outputs.tag }}-*
           path: release-assets
           merge-multiple: true
+          skip-decompress: true
 
       - name: Check contents and prepare release metadata
         run: python3 .github/scripts/prepare-release.py "$TAG" release-assets

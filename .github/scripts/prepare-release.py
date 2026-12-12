@@ -47,8 +47,11 @@ def main(tag, directory):
         f"mp305-cli-{tag}-{platform}{extension}"
         for _, platform, extension, _ in platforms
     }
-    if {path.name for path in directory.iterdir()} != expected_archives:
-        raise ValueError("Release build must produce exactly four expected archives")
+    actual_archives = {path.name for path in directory.iterdir()}
+    if actual_archives != expected_archives:
+        missing = sorted(expected_archives - actual_archives)
+        extra = sorted(actual_archives - expected_archives)
+        raise ValueError(f"Unexpected release archive list. Missing: {missing}. Extra: {extra}.")
 
     entries = []
     checksums = []
