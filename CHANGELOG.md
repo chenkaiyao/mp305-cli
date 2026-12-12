@@ -2,14 +2,13 @@
 
 ## v0.9.3
 
-- 提供 Linux x86_64、macOS Intel 和 Apple 芯片的二进制压缩包。CI 验证原生构建、macOS 产物架构和无设备时的 HID 错误。
+- 提供 Windows x64、Linux x86_64、macOS Intel 和 Apple 芯片的二进制压缩包。各平台包内附带示例 `mp305-limits.json`。CI 验证原生构建、macOS 产物架构和无设备时的 HID 错误。
 - Linux 使用 hidraw，并附带适用于已知 USB ID `28e9:028a` 的 udev 规则。macOS 使用系统 IOKit。
+- 使用 GitHub Actions 自动构建、测试、校验并发布版本标签对应的四个平台产物。
 
 ## v0.9.2
 
 - 每个工位支持一台 MP305 电源。保护配置只包含电压和电流上限，移除设备 ID。移除 `--device`、`--name` 和 `bind`，移除 `list`。检测到多台候选电源时返回错误。
-- 重新发布 Windows x64、Linux x86_64、macOS Intel 和 Apple 芯片版。各平台压缩包随附示例 `mp305-limits.json`，Linux 包还含 udev 规则。
-- 使用 GitHub Actions 自动构建、测试、校验并发布版本标签对应的四个平台产物。
 
 ## v0.9.1
 
