@@ -48,7 +48,10 @@ jobs:
         if: runner.os == 'macOS'
         env:
           EXPECTED_ARCH: ${{ matrix.binary-arch }}
-        run: lipo -verify_arch "$EXPECTED_ARCH" ./target/release/mp305-cli
+        run: |
+          actual_arch=$(lipo -archs ./target/release/mp305-cli)
+          echo "Expected architecture: $EXPECTED_ARCH; actual: $actual_arch"
+          test "$actual_arch" = "$EXPECTED_ARCH"
 
       - name: Verify CLI starts
         run: cargo +stable run --release --locked -- --version
