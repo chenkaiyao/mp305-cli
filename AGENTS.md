@@ -1,6 +1,6 @@
 # MP305A 和 MP305B 电源调用说明
 
-在连接 MP305A 或 MP305B 的本机运行 CLI。Windows 发布文件位于仓库的 `target\release\mp305-cli.exe`。如需构建，先运行 `cargo build --release --locked`。Linux 和 macOS 的实机支持仍待验证。
+在连接 MP305A 或 MP305B 的本机运行 CLI。Windows 可执行文件为 `target\release\mp305-cli.exe`，Linux 和 macOS 为 `target/release/mp305-cli`。如需构建，先运行 `cargo build --release --locked`。USB 权限与构建依赖见 [README](README.md#构建与-ci)。Linux 和 macOS 的 USB 实机验收待完成。
 
 ## 查询设备
 
@@ -9,6 +9,13 @@
 ```powershell
 .\target\release\mp305-cli.exe --json info
 .\target\release\mp305-cli.exe --json status
+```
+
+Linux 和 macOS 使用以下命令。
+
+```sh
+./target/release/mp305-cli --json info
+./target/release/mp305-cli --json status
 ```
 
 只有一台候选设备时 CLI 自动选择。枚举到多台时，先断开其他电源的 USB 连接。用 `info` 确认型号为 MP305A 或 MP305B。用 `status` 区分实测值 `voltage_v`、`current_a` 和设定值 `set_voltage_v`、`current_limit_a`，并检查 `output_enabled`。

@@ -14,11 +14,18 @@ Rear connector comparison from the [official ISDT MP305 product page](https://ww
 
 ## Agent quick start
 
-Read [AGENTS.md](AGENTS.md) before operating the power supply. On the Windows host connected to an MP305A or MP305B, run the built executable from the repository root.
+Read [AGENTS.md](AGENTS.md) before operating the power supply. Run the built executable from the repository root on the host connected to an MP305A or MP305B. On Windows, use PowerShell.
 
 ```powershell
 .\target\release\mp305-cli.exe --json info
 .\target\release\mp305-cli.exe --json status
+```
+
+On Linux and macOS, run the following commands.
+
+```sh
+./target/release/mp305-cli --json info
+./target/release/mp305-cli --json status
 ```
 
 The CLI automatically uses the single connected MP305. Use `info` to confirm the model and `status` to read the output state.
@@ -62,9 +69,24 @@ cargo test --locked
 cargo build --release --locked
 ```
 
-The Windows executable is `target\release\mp305-cli.exe`. On Linux and macOS, the binary is `target/release/mp305-cli`. Local builds on Ubuntu require `libudev-dev` and `pkg-config`.
+Linux uses the hidraw backend. On Ubuntu and Debian, install the build dependencies first.
 
-The badge shows the GitHub Actions status for `main`. CI runs unit tests, builds the release binary, and checks the version command on Windows, Linux, and macOS. USB hardware verification to date covers device enumeration, read-only queries, and rejection of output enablement without a limits file on an MP305A connected to Windows x64. MP305B support uses the shared protocol and awaits hardware verification.
+```sh
+sudo apt install build-essential libudev-dev pkg-config
+```
+
+On Linux desktops using systemd-udev and logind, an administrator can install the supplied rule to grant the active local session access to the hidraw device with USB ID `28e9:028a`.
+
+```sh
+sudo install -m 0644 contrib/70-mp305.rules /etc/udev/rules.d/70-mp305.rules
+sudo udevadm control --reload-rules
+```
+
+Reconnect the USB cable and run the query as a regular user. For a headless bench, an administrator can grant access to a dedicated group with a device-specific udev rule. If the device has a different USB ID, have the administrator verify its VID/PID and configure a matching rule.
+
+macOS uses the system IOKit framework. Install Rust and the Xcode Command Line Tools (`xcode-select --install`) to build. If macOS asks to allow the USB accessory, unlock the Mac and approve the connection. If opening the device fails, close WebLink and any other HID client that may have it open.
+
+The badge shows the GitHub Actions status for `main`. CI runs unit tests, builds the release binary, and checks the version command on Windows, Linux, and macOS. On Linux and macOS it also checks the JSON error when no power supply is connected. Hardware verification to date covers device enumeration, read-only queries, and rejection of output enablement without a limits file on an MP305A connected to Windows x64. Linux, macOS, and MP305B still await hardware verification.
 
 ## Project resources
 

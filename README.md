@@ -14,11 +14,18 @@
 
 ## Agent 快速开始
 
-Agent 应先阅读 [AGENTS.md](AGENTS.md)。在连接 MP305A 或 MP305B 的 Windows 主机上，从仓库根目录调用已构建的 EXE。
+Agent 应先阅读 [AGENTS.md](AGENTS.md)。在连接 MP305A 或 MP305B 的主机上，从仓库根目录调用已构建的可执行文件。Windows 使用 PowerShell。
 
 ```powershell
 .\target\release\mp305-cli.exe --json info
 .\target\release\mp305-cli.exe --json status
+```
+
+Linux 和 macOS 使用以下命令。
+
+```sh
+./target/release/mp305-cli --json info
+./target/release/mp305-cli --json status
 ```
 
 CLI 自动使用唯一连接的 MP305。用 `info` 确认型号，用 `status` 读取输出状态。
@@ -62,9 +69,24 @@ cargo test --locked
 cargo build --release --locked
 ```
 
-Windows 发布产物位于 `target\release\mp305-cli.exe`。Linux 和 macOS 产物为 `target/release/mp305-cli`。Ubuntu 本地构建需要 `libudev-dev` 和 `pkg-config`。
+Ubuntu / Debian 使用 hidraw 后端，构建前安装依赖。
 
-顶部徽章显示 GitHub Actions 在 `main` 上的 CI 状态。CI 在 Windows、Linux 和 macOS 上执行单元测试、发布构建与版本命令检查。实机 USB 验收单独进行，目前已验证 Windows x64 上 MP305A 的设备枚举、只读查询和缺少限值时的上电拒绝。MP305B 按共用协议实现，实机验收待完成。
+```sh
+sudo apt install build-essential libudev-dev pkg-config
+```
+
+在使用 systemd-udev 和 logind 的 Linux 桌面上，管理员可安装随仓库提供的 udev 规则，授权当前活动的本地会话访问 USB ID 为 `28e9:028a` 的 hidraw 设备。
+
+```sh
+sudo install -m 0644 contrib/70-mp305.rules /etc/udev/rules.d/70-mp305.rules
+sudo udevadm control --reload-rules
+```
+
+重新插拔电源的 USB 线后，以普通用户运行查询。对于无本地登录会话的工位，管理员可通过定向 udev 规则授权专用用户组。如果设备使用其他 USB ID，由管理员核对实际 VID/PID 后配置对应规则。
+
+macOS 使用系统 IOKit。安装 Rust 和 Xcode Command Line Tools（`xcode-select --install`）即可构建。如果系统提示允许 USB 配件连接，请解锁 Mac 并确认。若打开设备失败，先关闭可能占用电源的 WebLink 或其他 HID 客户端。
+
+顶部徽章显示 GitHub Actions 在 `main` 上的 CI 状态。CI 在 Windows、Linux 和 macOS 上执行单元测试、发布构建与版本命令检查，并在 Linux 和 macOS 上验证未连接电源时的 JSON 错误。实机已验证 Windows x64 上 MP305A 的设备枚举、只读查询和缺少限值时的上电拒绝。Linux、macOS 和 MP305B 的实机验收待完成。
 
 协议和验收条件见 [项目需求文档](docs/mp305-cli%20%E9%9C%80%E6%B1%82%E6%96%87%E6%A1%A3.md)。
 

@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 use hidapi::{HidApi, HidDevice};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::fs::{File, OpenOptions};
 use std::time::{Duration, Instant};
 
@@ -265,10 +266,12 @@ fn lock() -> Result<File> {
 
 fn run(cli: &Cli) -> Result<Value> {
     let api = HidApi::new().map_err(|e| error("usb_access", e))?;
+    // HIDAPI can enumerate several usages for the same openable path.
+    let mut paths = HashSet::new();
     let devices: Vec<_> = api.device_list().filter(|device| hid_candidate(
         device.vendor_id(), device.product_id(), device.usage_page(),
         device.usage(), device.product_string(),
-    )).collect();
+    )).filter(|device| paths.insert(device.path())).collect();
     let selected = match devices.as_slice() {
         [device] => device,
         [] => return Err(error("device_not_found", "no MP305 HID interface was found")),

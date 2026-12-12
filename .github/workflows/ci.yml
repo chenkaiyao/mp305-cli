@@ -41,3 +41,12 @@ jobs:
 
       - name: Verify CLI starts
         run: cargo +stable run --release --locked -- --version
+
+      - name: Verify HID discovery with no USB device
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          status=0
+          response=$(./target/release/mp305-cli --json info) || status=$?
+          test "$status" -eq 1
+          python3 -c 'import json, sys; result = json.loads(sys.argv[1]); assert result["ok"] is False and result["error"]["code"] == "device_not_found", result' "$response"
