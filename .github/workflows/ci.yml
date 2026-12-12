@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -73,7 +74,7 @@ jobs:
 
       - name: Package release files
         id: package
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
         shell: python
         env:
           BINARY_PLATFORM: ${{ matrix.binary-platform }}
@@ -103,7 +104,7 @@ jobs:
               output.write(f"path={Path(archive).as_posix()}\n")
 
       - name: Upload release archive
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref_type == 'tag')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ steps.package.outputs.path }}

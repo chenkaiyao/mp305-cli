@@ -17,9 +17,17 @@ Release 提供四个压缩包和一个 `SHA256SUMS.txt`。配置随包分发，�
 
 ## 发布步骤
 
-1. 更新 `Cargo.toml` 和 `Cargo.lock` 中的项目版本，以及 [更新日志](CHANGELOG.md)。下载说明若仍使用旧版本作为示例，更新中英文 README 中的文件名。
-2. 将版本提交推送到 `main`，等待该提交的 [CI](.github/workflows/ci.yml) 四个任务全部通过。记录提交 SHA，并下载同一次运行生成的四个压缩包。
-3. 核对包名、目录结构、可执行文件、许可证和示例配置，检查 Linux 包中的 udev 规则。确认 `--version` 与标签一致，并保留 CI 的架构和启动检查结果。
-4. 对实际上传的四个压缩包计算 SHA-256。将每个包的校验值和文件名写入 `SHA256SUMS.txt`，每行使用 `<sha256><两个空格><文件名>`，以 LF 换行。将清单加入附件。
-5. 创建指向该 CI 提交的 Release 草稿，附上四个压缩包和校验清单。发布说明列出下载平台、版本变更、示例限值的用途以及该版本的实机验证范围。
-6. 核对标签目标、标题和附件列表。对照 GitHub 附件的 SHA-256 与本地校验清单，确认一致后发布，将正式版本设为 Latest。最后从发布页核对下载项。
+1. 更新 `Cargo.toml` 和 `Cargo.lock` 中的项目版本，并在 [更新日志](CHANGELOG.md) 添加 `## vX.Y.Z` 小节。同步更新中英文 README 中的下载文件名和实机验证范围。
+2. 将版本提交推送到 `main`，等待该提交的 [CI](.github/workflows/ci.yml) 通过。
+3. 在确认发布时，给通过检查的提交打标签并推送。将示例中的 `X.Y.Z` 和 `<提交 SHA>` 替换为本次发布的值。
+
+   ```sh
+   git tag vX.Y.Z <提交 SHA>
+   git push origin refs/tags/vX.Y.Z
+   ```
+
+4. 查看 [Release 工作流](https://github.com/chenkaiyao/mp305-cli/actions/workflows/release.yml) 的结果，并从发布页确认下载项。
+
+标签推送触发 [Release 工作流](.github/workflows/release.yml)。它核对版本号和提交是否在 `main` 历史上，复用四个平台的构建与测试，检查包内文件并生成 `SHA256SUMS.txt`。发布说明取自该版本的更新日志，并附下载表和使用说明。工作流先上传到 Release 草稿，核对标签目标及 GitHub 附件的 SHA-256，再正式发布并设为 Latest。
+
+需要预览时，在 Actions 的 **Release** 工作流上选择 **Run workflow** 和 `main`。预览会构建并检查四个包，同时生成校验清单及发布说明，以工作流附件提供。失败的正式发布可重跑对应工作流，继续已有草稿。已正式发布的版本由工作流保护。

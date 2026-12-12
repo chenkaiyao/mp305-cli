@@ -1,0 +1,128 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release source
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate version and main ancestry
+        id: version
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tomllib
+
+          manifest = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))
+          lock = tomllib.loads(Path("Cargo.lock").read_text(encoding="utf-8"))
+          version = manifest["package"]["version"]
+          tag = f"v{version}"
+          if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+              raise SystemExit(f"Expected a stable version, got {tag}")
+          if not any(p["name"] == "mp305-cli" and p["version"] == version for p in lock["package"]):
+              raise SystemExit("Cargo.toml and Cargo.lock disagree")
+          ref = os.environ["GITHUB_REF"]
+          expected_ref = "refs/heads/main" if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch" else f"refs/tags/{tag}"
+          if ref != expected_ref:
+              raise SystemExit(f"Expected {expected_ref}, got {ref}")
+          commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          subprocess.run(["git", "merge-base", "--is-ancestor", commit, "origin/main"], check=True)
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          if not re.search(rf"^## {re.escape(tag)}\s*$", changelog, re.MULTILINE):
+              raise SystemExit(f"Missing changelog section for {tag}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"tag={tag}\ncommit={commit}\n")
+
+  build:
+    name: Build and test release
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Verify archives and publish
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      RELEASE_COMMIT: ${{ needs.validate.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mp305-cli-${{ needs.validate.outputs.tag }}-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Check contents and prepare release metadata
+        run: python3 .github/scripts/prepare-release.py "$TAG" release-assets
+
+      - name: Upload preview checksums
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: release-assets/SHA256SUMS.txt
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload preview release notes
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: release-notes.md
+          archive: false
+          if-no-files-found: error
+
+      - name: Publish verified draft
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$RELEASE_COMMIT"
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [[ "$draft" != true ]]; then
+              echo "Release $TAG is already published." >&2
+              exit 1
+            fi
+            gh release edit "$TAG" --title "mp305-cli $TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" --verify-tag --draft \
+              --title "mp305-cli $TAG" --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" --clobber release-assets/*
+
+          (cd release-assets && sha256sum -- *) | sort -k2 > expected-attachments.txt
+          gh release view "$TAG" --json assets \
+            --jq '.assets[] | select(.state == "uploaded") | "\(.digest | sub("^sha256:"; ""))  \(.name)"' \
+            | sort -k2 > uploaded-attachments.txt
+          diff -u expected-attachments.txt uploaded-attachments.txt
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$RELEASE_COMMIT"
+          gh release edit "$TAG" --draft=false --latest
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = false
