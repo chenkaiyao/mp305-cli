@@ -1,5 +1,10 @@
 # 更新日志
 
+## v0.9.3
+
+- 提供 Linux x86_64、macOS Intel 和 Apple 芯片的二进制压缩包。CI 验证原生构建、macOS 产物架构和无设备时的 HID 错误。
+- Linux 使用 hidraw，并附带适用于已知 USB ID `28e9:028a` 的 udev 规则。macOS 使用系统 IOKit。
+
 ## v0.9.2
 
 - 每个工位支持一台 MP305 电源。保护配置只包含电压和电流上限，移除设备 ID。移除 `--device`、`--name` 和 `bind`，移除 `list`。检测到多台候选电源时返回错误。
