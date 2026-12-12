@@ -32,6 +32,10 @@ Linux 和 macOS 使用以下命令。
 
 普通代码测试运行 `cargo test --locked`。实机写入和通断验收须明确确认负载条件及测试参数。更多用法见 [README](README.md)。
 
+## 发布版本
+
+后续 GitHub Release 遵循 [Release 发布规则](RELEASE.md)，从版本提交的 CI 产物发布四个平台压缩包和 SHA-256 校验清单。
+
 ## 在其他项目中使用
 
 在连接电源的主机上安装 `mp305-cli`，将可执行文件所在目录加入 `PATH`，或在项目说明中填写该主机上的绝对路径。把以下内容加入目标项目根目录的 `AGENTS.md`。Agent 的终端需要运行在能访问电源 USB HID 接口的主机上。

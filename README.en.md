@@ -12,6 +12,67 @@
 
 Rear connector comparison from the [official ISDT MP305 product page](https://www.isdt.co/mp305.html).
 
+## Download and run
+
+Download the archive for your platform and the matching `SHA256SUMS.txt` from [GitHub Releases](https://github.com/chenkaiyao/mp305-cli/releases/latest). The examples use `v0.9.3`.
+
+| Platform | Download |
+| --- | --- |
+| Windows x64 | `mp305-cli-v0.9.3-windows-x86_64.zip` |
+| Linux x86_64 | `mp305-cli-v0.9.3-linux-x86_64.tar.gz` |
+| macOS Intel | `mp305-cli-v0.9.3-macos-x86_64.zip` |
+| macOS Apple silicon | `mp305-cli-v0.9.3-macos-arm64.zip` |
+
+Run the checksum command for your platform from the download directory. Match the SHA-256 value against the entry for that filename before extracting. Connect one MP305, use `info` to confirm the model, and use `status` to read the state.
+
+### Windows PowerShell
+
+```powershell
+$archive = 'mp305-cli-v0.9.3-windows-x86_64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath $archive
+```
+
+```powershell
+Expand-Archive -LiteralPath $archive -DestinationPath .
+Set-Location ([IO.Path]::GetFileNameWithoutExtension($archive))
+.\mp305-cli.exe --json info
+.\mp305-cli.exe --json status
+```
+
+### Linux
+
+Ubuntu and Debian require `libudev1` at runtime. If your user cannot access the USB HID device, follow the [Linux USB permissions instructions](#build-and-ci) to install the udev rule shipped in the archive, then reconnect the USB cable.
+
+```sh
+archive=mp305-cli-v0.9.3-linux-x86_64.tar.gz
+sha256sum "$archive"
+```
+
+```sh
+tar -xzf "$archive"
+cd "${archive%.tar.gz}"
+./mp305-cli --json info
+./mp305-cli --json status
+```
+
+### macOS
+
+Use the `arm64` archive below on Apple silicon. On an Intel Mac, replace `arm64` in the filename with `x86_64`.
+
+```sh
+archive=mp305-cli-v0.9.3-macos-arm64.zip
+shasum -a 256 "$archive"
+```
+
+```sh
+unzip "$archive"
+cd "${archive%.zip}"
+./mp305-cli --json info
+./mp305-cli --json status
+```
+
+Each archive includes an example `mp305-limits.json` next to the executable. The bench operator approves and maintains the actual limits for the hardware under test. See the output control instructions below.
+
 ## Agent quick start
 
 Read [AGENTS.md](AGENTS.md) before operating the power supply. Run the built executable from the repository root on the host connected to an MP305A or MP305B. On Windows, use PowerShell.
@@ -95,4 +156,5 @@ The badge shows the GitHub Actions status for `main`. CI runs unit tests, builds
 - [Agent instructions (Chinese)](AGENTS.md)
 - [Protocol and acceptance criteria (Chinese)](docs/mp305-cli%20%E9%9C%80%E6%B1%82%E6%96%87%E6%A1%A3.md)
 - [Changelog (Chinese)](CHANGELOG.md)
+- [Release process (Chinese)](RELEASE.md)
 - [MIT License](LICENSE)
